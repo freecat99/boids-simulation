@@ -18,7 +18,7 @@ const float BOID_SEARCH_VISIBLE_RADIUS_SQUARED = 50*50;
 
 const float SEPARATION_FACTOR = 0.8f;
 const float ALIGNMENT_FACTOR = 0.1f;
-const float COHESION_FACTOR = 0.4f;
+const float COHESION_FACTOR = 0.2f;
 
 
 
@@ -70,7 +70,7 @@ int main(void)
         }; 
     }
 
-    SetTargetFPS(30);   
+    SetTargetFPS(60);   
 
     while (!WindowShouldClose())    
     {
@@ -86,7 +86,7 @@ int main(void)
             Vector2 sum_position = { 0, 0 };
             Vector2 sum_velocity = { 0, 0 };
 
-            for (j = 0; j < NUM_BOIDS; ++j) {
+            for (j = 0; j < NUM_BOIDS; j++) {
                 if (i == j) continue;
 
                 Boid& other = boids[j];
@@ -172,7 +172,9 @@ int main(void)
             b.position.y = Clamp(b.position.y, 0.f, (float)SCREEN_HEIGHT); */
         }
 
-
+        
+        static float visualAngles[NUM_BOIDS] = {};
+        
         BeginDrawing();
 
             ClearBackground(BLACK);
@@ -180,22 +182,15 @@ int main(void)
             for(i=0; i<NUM_BOIDS; i++){
                 const Boid& b = boids[i];
                 //DrawCircle(b.position.x, b.position.y, BOID_RADIUS, SKYBLUE);
-                /* 
-                const float angle = atan2f(b.velocity.x, b.velocity.y); 
-                const float TIP_LENGTH  = BOID_DIAMETER;   // how far the tip sticks out
-                const float BASE_SPREAD = 2.5f;
+                
+                //smooth-ed angle to rotate
+                float targetAngle = atan2f(b.velocity.y, b.velocity.x) + PI / 2.0f;
+                float diff = targetAngle - visualAngles[i];
+                while (diff >  PI) diff -= 2.0f * PI;
+                while (diff < -PI) diff += 2.0f * PI;
+                visualAngles[i] += diff * 5.0f * GetFrameTime();
 
-                Vector2 tip   = { b.position.x + cosf(angle) * TIP_LENGTH,
-                                b.position.y + sinf(angle) * TIP_LENGTH };
-                Vector2 left  = { b.position.x + cosf(angle + BASE_SPREAD) * BOID_RADIUS,
-                                b.position.y + sinf(angle + BASE_SPREAD) * BOID_RADIUS };
-                Vector2 right = { b.position.x + cosf(angle - BASE_SPREAD) * BOID_RADIUS,
-                                b.position.y + sinf(angle - BASE_SPREAD) * BOID_RADIUS };
-
-                DrawTriangle(tip, right, left, SKYBLUE);
-                */
-
-                float angle = atan2f(b.velocity.y, b.velocity.x) + PI / 2.0f;
+                float angle = visualAngles[i];
 
                 // define triangle in local space (pointing upward, centered on position)
                 Vector2 tip    = { b.position.x, b.position.y - BOID_DIAMETER};
